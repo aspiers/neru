@@ -33,3 +33,18 @@ func (h x11HeldHotkeys) release(keycode uint32) (ports.HotkeyID, bool) {
 
 	return id, down
 }
+
+// x11Keymap is the bit vector XQueryKeymap fills, one bit per keycode.
+type x11Keymap [32]byte
+
+// down reports whether keycode's bit is set.
+func (k x11Keymap) down(keycode uint32) bool {
+	const bitsPerByte = 8
+
+	index := keycode / bitsPerByte
+	if index >= uint32(len(k)) {
+		return false
+	}
+
+	return k[index]&(1<<(keycode%bitsPerByte)) != 0
+}

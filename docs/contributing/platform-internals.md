@@ -260,6 +260,15 @@ backends warp the pointer and let the compositor infer the drag.
 **A held global hotkey** is one press and one release on every platform, which
 is what `[held_repeat]` repeats between.
 
+**A hotkey that opens a mode with `--hold`** keeps it open until the key is up.
+On X11 the `XGrabKey` grab holds the whole keyboard from the press to the
+release, so the mode's `XGrabKeyboard` would fail for the whole hold. Such a
+binding gives that grab up once the press is read and polls `XQueryKeymap` for
+the release, which now goes to the mode. The other backends hold no grab a mode
+competes with. On Linux a `--hold` chord pressed while another mode is open
+runs through that mode's global fallback rather than the hotkey backend, so it
+opens the mode without the hold.
+
 **A global chord while a mode is active.** `[hotkeys]` bindings keep working
 inside a mode, and the mode's own binding for the same chord wins. Only chords
 with Ctrl, Alt or Cmd fall through, because a bare key is a hint label or grid

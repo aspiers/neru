@@ -32,6 +32,8 @@ const x11CoreModifierMask = 0xFF
 type x11HotkeyBinding struct {
 	keycode   C.int
 	modifiers C.uint
+	// handoff gives up the keyboard grab the press takes (RegisterWithHandoff).
+	handoff bool
 }
 
 type x11HotkeyState struct {
@@ -51,11 +53,15 @@ type x11HotkeyState struct {
 	ids      map[string]ports.HotkeyID
 	// held is owned by the poll loop, the only goroutine reading key events.
 	// dispatch runs the callbacks it fires, in order, off that goroutine.
-	held     x11HeldHotkeys
-	dispatch *eventtaplinux.HotkeyDispatcher
-	stopCh   chan struct{} // signals runX11HotkeyLoop to exit
-	doneCh   chan struct{} // closed when runX11HotkeyLoop has exited
-	once     sync.Once
+	held x11HeldHotkeys
+	// handedOff is the held keys whose grab was given up, so their KeyRelease
+	// goes to whoever grabbed the keyboard next and the loop polls for it.
+	// Owned by the poll loop, like held.
+	handedOff map[uint32]struct{}
+	dispatch  *eventtaplinux.HotkeyDispatcher
+	stopCh    chan struct{} // signals runX11HotkeyLoop to exit
+	doneCh    chan struct{} // closed when runX11HotkeyLoop has exited
+	once      sync.Once
 }
 
 // x11IgnoredModifierMasks are the lock modifiers a grab must be repeated
@@ -113,6 +119,33 @@ func (s *x11HotkeyState) ungrab(binding x11HotkeyBinding) {
 	C.XFlush(s.display)
 }
 
+// ungrabKeyboard gives up the active keyboard grab a handoff binding's press
+// took, so a mode can take the keyboard while the key is still down.
+func (s *x11HotkeyState) ungrabKeyboard() {
+	s.displayMu.Lock()
+	defer s.displayMu.Unlock()
+
+	C.XUngrabKeyboard(s.display, C.CurrentTime)
+	C.XFlush(s.display)
+}
+
+// keymap reads which keys are down, by keycode bit, whoever has the keyboard
+// grabbed.
+func (s *x11HotkeyState) keymap() x11Keymap {
+	s.displayMu.Lock()
+	defer s.displayMu.Unlock()
+
+	var keys [32]C.char
+	C.XQueryKeymap(s.display, &keys[0])
+
+	var keymap x11Keymap
+	for i, b := range keys {
+		keymap[i] = byte(b)
+	}
+
+	return keymap
+}
+
 // nextEvent takes one queued event off the connection, reporting false when
 // none was waiting. The pending check and the read are one critical section,
 // because an XNextEvent whose event another thread took blocks for the next
@@ -143,7 +176,11 @@ func (s *x11HotkeyState) closeDisplay() {
 
 var x11States sync.Map
 
-func (m *Manager) registerX11Hotkey(hotkeyID ports.HotkeyID, keyString string) error {
+func (m *Manager) registerX11Hotkey(
+	hotkeyID ports.HotkeyID,
+	keyString string,
+	handoff bool,
+) error {
 	state, err := m.ensureX11State()
 	if err != nil {
 		return err
@@ -154,6 +191,7 @@ func (m *Manager) registerX11Hotkey(hotkeyID ports.HotkeyID, keyString string) e
 		return grabErr
 	}
 
+	binding.handoff = handoff
 	state.bindings[hotkeyID] = binding
 	state.ids[x11BindingKey(C.uint(binding.keycode), binding.modifiers)] = hotkeyID
 
@@ -239,14 +277,15 @@ func (m *Manager) ensureX11State() (*x11HotkeyState, error) {
 	}
 
 	state := &x11HotkeyState{
-		display:  display,
-		root:     C.neru_hotkeys_root_window(display),
-		bindings: make(map[ports.HotkeyID]x11HotkeyBinding),
-		ids:      make(map[string]ports.HotkeyID),
-		held:     make(x11HeldHotkeys),
-		dispatch: eventtaplinux.NewHotkeyDispatcher(),
-		stopCh:   make(chan struct{}),
-		doneCh:   make(chan struct{}),
+		display:   display,
+		root:      C.neru_hotkeys_root_window(display),
+		bindings:  make(map[ports.HotkeyID]x11HotkeyBinding),
+		ids:       make(map[string]ports.HotkeyID),
+		held:      make(x11HeldHotkeys),
+		handedOff: make(map[uint32]struct{}),
+		dispatch:  eventtaplinux.NewHotkeyDispatcher(),
+		stopCh:    make(chan struct{}),
+		doneCh:    make(chan struct{}),
 	}
 	x11States.Store(m, state)
 	go m.runX11HotkeyLoop(state)
@@ -270,6 +309,7 @@ func (m *Manager) runX11HotkeyLoop(state *x11HotkeyState) {
 		// never waits on a keystroke.
 		event, hasEvent := state.nextEvent()
 		if !hasEvent {
+			m.releaseHandedOffKeys(state)
 			time.Sleep(x11HotkeyPollInterval)
 
 			continue
@@ -291,11 +331,22 @@ func (m *Manager) runX11HotkeyLoop(state *x11HotkeyState) {
 			hotkeyID, bound := state.ids[x11BindingKey(keycode, modifiers)]
 
 			var callbacks hotkeyCallbacks
+
+			handoff := false
 			if bound {
 				callbacks = m.callbacks[hotkeyID]
+				handoff = state.bindings[hotkeyID].handoff
 			}
 
 			m.mu.RUnlock()
+
+			// The press activated the passive grab, which holds the whole
+			// keyboard until this key is up. An autorepeat can activate it
+			// again, so every press of a handoff key gives it back.
+			if bound && handoff {
+				state.ungrabKeyboard()
+				state.handedOff[uint32(keycode)] = struct{}{}
+			}
 
 			if !bound || !state.held.press(uint32(keycode), hotkeyID) {
 				continue
@@ -305,18 +356,42 @@ func (m *Manager) runX11HotkeyLoop(state *x11HotkeyState) {
 				state.dispatch.Dispatch(callbacks.press)
 			}
 		case C.KeyRelease:
-			hotkeyID, wasDown := state.held.release(uint32(keycode))
-			if !wasDown {
-				continue
-			}
+			m.releaseX11Key(state, uint32(keycode))
+		}
+	}
+}
 
-			m.mu.RLock()
-			release := m.callbacks[hotkeyID].release
-			m.mu.RUnlock()
+// releaseX11Key ends the hold on keycode and dispatches its release callback.
+func (m *Manager) releaseX11Key(state *x11HotkeyState, keycode uint32) {
+	delete(state.handedOff, keycode)
 
-			if release != nil {
-				state.dispatch.Dispatch(release)
-			}
+	hotkeyID, wasDown := state.held.release(keycode)
+	if !wasDown {
+		return
+	}
+
+	m.mu.RLock()
+	release := m.callbacks[hotkeyID].release
+	m.mu.RUnlock()
+
+	if release != nil {
+		state.dispatch.Dispatch(release)
+	}
+}
+
+// releaseHandedOffKeys reports the release of every handed-off key that is up.
+// Its KeyRelease went to the client that took the keyboard, so it is polled
+// for, only while such a key is held.
+func (m *Manager) releaseHandedOffKeys(state *x11HotkeyState) {
+	if len(state.handedOff) == 0 {
+		return
+	}
+
+	keymap := state.keymap()
+
+	for keycode := range state.handedOff {
+		if !keymap.down(keycode) {
+			m.releaseX11Key(state, keycode)
 		}
 	}
 }

@@ -91,8 +91,16 @@ func (b *Binder) registerHotkeys(bundleID string) {
 		// at registration, from the global action alone.
 		if releaseManager, ok := b.hotkeyManager.(ports.HotkeyReleaseRegistrar); ok {
 			holds := bindingHolds(actions, cfg)
+			register := releaseManager.RegisterWithRelease
 
-			_, registerHotkeyErr = releaseManager.RegisterWithRelease(
+			// A mode opened with --hold has to capture the keyboard while the
+			// key is still down, which an X11 grab would keep from it.
+			if handoff, canHandOff := b.hotkeyManager.(ports.HotkeyHandoffRegistrar); canHandOff &&
+				holds {
+				register = handoff.RegisterWithHandoff
+			}
+
+			_, registerHotkeyErr = register(
 				bindKey,
 				func() {
 					b.dispatchModeAwareHeldHotkey(bindKey, bindActions)

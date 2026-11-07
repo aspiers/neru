@@ -326,3 +326,63 @@ func TestDispatchModeAwareHeldHotkey_RepeatVsOnce(t *testing.T) {
 		t.Fatalf("non-repeat binding %q must not start a held-repeat", onceKey)
 	}
 }
+
+// fakeHandoffHotkeyManager is fakeReleaseHotkeyManager that can also hand the
+// keyboard grab over, recording which keys asked for it.
+type fakeHandoffHotkeyManager struct {
+	*fakeReleaseHotkeyManager
+
+	handoffMu  sync.Mutex
+	handedOver map[string]bool
+}
+
+func (f *fakeHandoffHotkeyManager) RegisterWithHandoff(
+	key string, press, release hotkeys.Callback,
+) (hotkeys.HotkeyID, error) {
+	f.handoffMu.Lock()
+	f.handedOver[key] = true
+	f.handoffMu.Unlock()
+
+	return f.RegisterWithRelease(key, press, release)
+}
+
+// TestRegisterHotkeys_HandsTheGrabOverOnlyForAHoldBinding pins the binder's
+// choice of registrar. A --hold binding that kept its X11 grab would leave the
+// mode without the keyboard for the whole hold, and one that is not --hold has
+// no mode to hand it to.
+func TestRegisterHotkeys_HandsTheGrabOverOnlyForAHoldBinding(t *testing.T) {
+	t.Parallel()
+
+	cfg := config.DefaultConfig()
+	cfg.Hotkeys.Bindings = map[string][]string{
+		"Ctrl+Alt+H": {"recursive_grid --hold --action left_click"},
+		"Ctrl+Alt+Q": {"idle"},
+		"Ctrl+Alt+G": {"grid --toggle"},
+	}
+
+	fake := &fakeHandoffHotkeyManager{
+		fakeReleaseHotkeyManager: newFakeReleaseHotkeyManager(),
+		handedOver:               map[string]bool{},
+	}
+	newDispatchTestBinder(t, cfg, fake).registerHotkeys("")
+
+	for rawKey, want := range map[string]bool{
+		"Ctrl+Alt+H": true,
+		"Ctrl+Alt+Q": false,
+		"Ctrl+Alt+G": false,
+	} {
+		key := keyvocab.CanonicalHotkeyForPlatform(rawKey)
+
+		if via, ok := fake.registeredViaRelease(key); !ok || !via {
+			t.Fatalf("%s was not registered with a release callback", key)
+		}
+
+		fake.handoffMu.Lock()
+		got := fake.handedOver[key]
+		fake.handoffMu.Unlock()
+
+		if got != want {
+			t.Errorf("%s handed the grab over = %v, want %v", key, got, want)
+		}
+	}
+}

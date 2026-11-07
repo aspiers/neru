@@ -58,6 +58,29 @@ type HotkeyReleaseRegistrar interface {
 	) (HotkeyID, error)
 }
 
+// HotkeyHandoffRegistrar is an optional HotkeyPort extension for backends
+// whose hotkey grab keeps the keyboard from a mode for as long as the key is
+// held.
+//
+// Implemented by the Linux manager for X11. A key grabbed with XGrabKey
+// actively grabs the whole keyboard from its press to its release, so the
+// mode's own XGrabKeyboard fails until then and the keys typed meanwhile go to
+// the hotkey connection. A handoff binding gives that grab up once its press is
+// read, and still reports the release, which is what a mode opened with --hold
+// needs. The macOS and Windows backends grab nothing a mode needs, and neither
+// does the evdev proxy, so RegisterWithRelease already behaves this way there.
+//
+// Callers must fall back to RegisterWithRelease.
+type HotkeyHandoffRegistrar interface {
+	// RegisterWithHandoff binds keyString like RegisterWithRelease, giving up
+	// the keyboard grab its press takes.
+	RegisterWithHandoff(
+		keyString string,
+		pressCallback HotkeyCallback,
+		releaseCallback HotkeyCallback,
+	) (HotkeyID, error)
+}
+
 // HotkeyHealthReporter is an optional HotkeyPort extension for backends whose
 // hotkey grabs can be invalidated out from under them.
 //

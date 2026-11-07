@@ -43,7 +43,9 @@ var x11DisplayCalls = map[string]struct{}{
 	"XNextEvent":           {},
 	"XOpenDisplay":         {},
 	"XSelectInput":         {},
+	"XQueryKeymap":         {},
 	"XUngrabKey":           {},
+	"XUngrabKeyboard":      {},
 	"neru_hotkeys_pending": {},
 	// XkbGetMap and XkbGetNames: requests on the connection.
 	"neru_hotkeys_keycode_in_layout": {},
@@ -81,6 +83,9 @@ var x11DisplayLockHolders = map[string]string{
 	"ungrab":       "releases one binding's grabs and flushes them",
 	"nextEvent":    "pending-then-read is one sequence; a read another thread beat it to would block holding the lock",
 	"closeDisplay": "tears the connection down after the poll loop has exited",
+	"ungrabKeyboard": "gives up the keyboard grab a handoff press took, and " +
+		"flushes it",
+	"keymap": "reads which keys are down, for a handed-off key's release",
 }
 
 // x11DisplayLockCallees are the helpers that speak on the connection without
