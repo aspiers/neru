@@ -59,6 +59,25 @@ func TestValidateModeCommands_WarnsWithoutRefusing(t *testing.T) {
 			},
 			want: []string{"macros.click: grid does not accept --search"},
 		},
+		{
+			// Only a global hotkey has a release to end the hold on.
+			name: "--hold outside a global hotkey",
+			breakIt: func(cfg *config.Config) {
+				cfg.Grid.Hotkeys["Tab"] = config.StringOrStringArray{"recursive_grid --hold"}
+			},
+			want: []string{
+				"grid.hotkeys.Tab: --hold works only in a [hotkeys] binding, since nothing else has a key to release, so here the mode opens as without it",
+			},
+		},
+		{
+			name: "--hold in a global hotkey",
+			breakIt: func(cfg *config.Config) {
+				cfg.Hotkeys.Bindings = map[string][]string{
+					"F19": {"recursive_grid --hold --action move_mouse"},
+				}
+			},
+			want: nil,
+		},
 	}
 
 	for _, testCase := range tests {

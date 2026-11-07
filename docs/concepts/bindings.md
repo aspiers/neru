@@ -116,6 +116,7 @@ Neru checks every binding and macro when the config loads, so a typo fails
 | A flag no mode has (`hints --serach`), or a value no flag takes (`--strategy=nonsense`) | Refused. `neru launch` shows the error and exits, and `neru config reload` keeps the previous config |
 | A flag the named mode does not accept (`grid --search`)                                 | Loads, and `neru config validate` warns            |
 | A flag whose partner is missing (`hints --repeat` with no `--action`)                   | Loads, and `neru config validate` warns            |
+| `--hold` outside a `[hotkeys]` binding (`[grid.hotkeys]` `"Tab" = "recursive_grid --hold"`) | Loads, and `neru config validate` warns            |
 
 A key whose binding loaded with a warning refuses that step when pressed, with
 the same message the CLI gives. Steps nested in a `run` or `--on-exit`, and

@@ -33,6 +33,10 @@ const (
 	// FlagToggle exits to idle when the mode is already active.
 	FlagToggle Flag = "toggle"
 
+	// FlagHold keeps the mode open only while the hotkey that opened it is
+	// held.
+	FlagHold Flag = "hold"
+
 	// FlagSearch opens the search input as the mode activates.
 	FlagSearch Flag = "search"
 
@@ -120,6 +124,7 @@ const (
 const (
 	usageToggle              = "Open the mode, or leave it if it is already open"
 	usageRepeat              = "Reopen the mode after the action runs. Needs --action"
+	usageHold                = "In a [hotkeys] binding, keep the mode open only while the key is held. Releasing it runs the action on the selection, or cancels when nothing is selected yet"
 	usageModifier            = "Modifiers to hold during the action, comma-separated: cmd, super, meta, shift, alt, option, ctrl. Needs --action"
 	usageOnExit              = "Step to run after the action, written as in a hotkey binding. Repeat for more steps. Needs --action and refuses --repeat. Does not run if the mode is canceled. Exec steps see the selection as NERU_X, NERU_Y, NERU_MODE and NERU_ACTION"
 	usageCursorSelectionMode = "Whether the real cursor follows the selection (follow) or stays put (hold)"
@@ -409,6 +414,10 @@ var (
 	// gridOnly is the one flag about the subgrid.
 	gridOnly = []domain.Mode{domain.ModeGrid}
 
+	// holdModes are the modes whose selection a release can finish: a cell
+	// picked in grid, or the region recursive grid has zoomed to.
+	holdModes = []domain.Mode{domain.ModeGrid, domain.ModeRecursiveGrid}
+
 	// recursiveGridOnly is the one flag about zooming.
 	recursiveGridOnly = []domain.Mode{domain.ModeRecursiveGrid}
 
@@ -487,6 +496,12 @@ var descriptors = []Descriptor{
 		func(activation *Activation) { activation.Repeat = enabled() },
 		func(activation Activation) []string {
 			return renderPresence(FlagRepeat, activation.Repeat)
+		},
+	),
+	presenceFlag(FlagHold, "", usageHold, holdModes,
+		func(activation *Activation) { activation.Hold = enabled() },
+		func(activation Activation) []string {
+			return renderPresence(FlagHold, activation.Hold)
 		},
 	),
 	presenceFlag(FlagToggle, "t", usageToggle, enterableModes,

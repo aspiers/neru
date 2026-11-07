@@ -90,6 +90,7 @@ func (h *handlerState) exitCurrentMode(keepEventTap bool) {
 	}
 
 	exited := h.CurrModeString()
+	h.heldBy = ""
 
 	// wait_for_mode_exit --bail reads this reason and bails on anything but a
 	// completed selection, including a switch whose next mode never opened.

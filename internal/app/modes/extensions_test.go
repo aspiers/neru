@@ -121,6 +121,14 @@ var allExtensions = []extensionAxis{
 			return ok
 		},
 	},
+	{
+		name: extensionHoldRelease,
+		carried: func(mode Mode) bool {
+			_, ok := mode.(holdReleaser)
+
+			return ok
+		},
+	},
 }
 
 // modeExtensionMatrix states, per mode, every optional extension that mode
@@ -151,6 +159,7 @@ var modeExtensionMatrix = map[domain.Mode][]extensionName{
 		extensionScreenRefresh,
 		extensionScopeReport,
 		extensionSelectionRegion,
+		extensionHoldRelease,
 	},
 	domain.ModeRecursiveGrid: {
 		extensionSelectionTracking,
@@ -163,6 +172,7 @@ var modeExtensionMatrix = map[domain.Mode][]extensionName{
 		extensionScreenRefresh,
 		extensionScopeReport,
 		extensionSelectionRegion,
+		extensionHoldRelease,
 	},
 	domain.ModeBisect: {
 		extensionBisecting,

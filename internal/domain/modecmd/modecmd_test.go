@@ -119,6 +119,12 @@ func flagCases() map[modecmd.Flag]flagCase {
 			applied: func(a modecmd.Activation) bool { return a.Toggle != nil && *a.Toggle },
 			build:   func(a *modecmd.Activation) { a.Toggle = new(true) },
 		},
+		modecmd.FlagHold: {
+			mode:    domain.ModeRecursiveGrid,
+			args:    []string{"--hold"},
+			applied: func(a modecmd.Activation) bool { return a.Hold != nil && *a.Hold },
+			build:   func(a *modecmd.Activation) { a.Hold = new(true) },
+		},
 		modecmd.FlagSearch: {
 			mode:    domain.ModeHints,
 			args:    []string{argSearch},

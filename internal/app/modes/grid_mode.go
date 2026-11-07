@@ -23,6 +23,7 @@ var (
 	_ screenRefresher         = (*GridMode)(nil)
 	_ captureScopeReporter    = (*GridMode)(nil)
 	_ selectionRegionReporter = (*GridMode)(nil)
+	_ holdReleaser            = (*GridMode)(nil)
 )
 
 // GridMode implements the Mode interface for grid-based navigation.

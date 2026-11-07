@@ -2,6 +2,7 @@ package keybinding
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"go.uber.org/zap"
@@ -89,12 +90,15 @@ func (b *Binder) registerHotkeys(bundleID string) {
 		// binding), which is only known at press time. So it cannot be made here,
 		// at registration, from the global action alone.
 		if releaseManager, ok := b.hotkeyManager.(ports.HotkeyReleaseRegistrar); ok {
+			holds := bindingHolds(actions, cfg)
+
 			_, registerHotkeyErr = releaseManager.RegisterWithRelease(
 				bindKey,
 				func() {
 					b.dispatchModeAwareHeldHotkey(bindKey, bindActions)
 				},
 				func() {
+					b.endHold(bindKey, true, holds)
 					b.stopHotkeyRepeat(bindKey)
 				},
 			)
@@ -181,6 +185,13 @@ func (b *Binder) dispatchModeAwareHeldHotkey(key string, globalActions []string)
 	// This must happen before the async dispatch or startHotkeyRepeat.
 	if b.modes != nil && actionsContainModeSwitch(actions, b.settings()) {
 		b.modes.SuppressModifiersForHotkey(ModifiersFromKey(key))
+	}
+
+	// A held mode ends on the release, which neither repeat path waits for.
+	if b.modes != nil && bindingHolds(actions, b.settings()) {
+		b.startHold(key, actions)
+
+		return
 	}
 
 	if repeat && b.startMotion(key, actions) {
@@ -292,6 +303,96 @@ func (b *Binder) startHotkeyRepeat(key string, actions []string) {
 	}()
 }
 
+// startHold runs a binding that opens a mode with --hold, then ends the hold
+// once the key is up. The release is awaited on the goroutine that ran the
+// steps, so a tap shorter than the activation still reaches the mode after it
+// has opened, and cancels it.
+func (b *Binder) startHold(key string, actions []string) {
+	b.hotkeyRepeatMu.Lock()
+
+	if b.holdReleases == nil {
+		b.holdReleases = make(map[string]chan bool)
+	}
+
+	released := b.holdReleases[key]
+
+	if len(released) > 0 {
+		// The release ran first. macOS gives each edge its own goroutine.
+		delete(b.holdReleases, key)
+	} else {
+		// A press whose release never came. Abandon it rather than finish it.
+		if released != nil {
+			signalHold(released, false)
+		}
+
+		released = make(chan bool, 1)
+		b.holdReleases[key] = released
+	}
+
+	b.hotkeyRepeatMu.Unlock()
+
+	b.modes.ArmHold(key)
+
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				b.logger.Error(
+					"Panic in held hotkey handler",
+					zap.Any("recover", r),
+					zap.String("key", key),
+				)
+			}
+		}()
+
+		b.runActionSequence(key, actions)
+
+		select {
+		case keyUp := <-released:
+			if keyUp {
+				b.modes.ReleaseHold(key)
+			}
+		case <-b.context().Done():
+		}
+	}()
+}
+
+// endHold signals the held binding on key: keyUp true when the key came up,
+// false when the hold is abandoned. A release that finds no hold, on a key
+// whose binding holds, ran before its press and is kept for startHold.
+//
+// shortcut: a mode that binds a --hold key to something else leaves such a
+// release behind, and the key's next hold then cancels at once. Track which
+// edge each press took if that combination turns up.
+func (b *Binder) endHold(key string, keyUp, holds bool) {
+	b.hotkeyRepeatMu.Lock()
+	defer b.hotkeyRepeatMu.Unlock()
+
+	released := b.holdReleases[key]
+
+	switch {
+	case released != nil && len(released) == 0:
+		delete(b.holdReleases, key)
+		signalHold(released, keyUp)
+	case released == nil && keyUp && holds:
+		if b.holdReleases == nil {
+			b.holdReleases = make(map[string]chan bool)
+		}
+
+		released = make(chan bool, 1)
+		signalHold(released, true)
+		b.holdReleases[key] = released
+	}
+}
+
+// signalHold hands a hold its ending. Each hold reads one, so a second is
+// dropped rather than blocking.
+func signalHold(released chan bool, keyUp bool) {
+	select {
+	case released <- keyUp:
+	default:
+	}
+}
+
 func (b *Binder) stopHotkeyRepeat(key string) {
 	b.motion.Release(key)
 
@@ -308,17 +409,39 @@ func (b *Binder) stopHotkeyRepeat(key string) {
 	}
 }
 
+// stopAllHotkeyRepeats also abandons every hold, because the table is being
+// dropped and the releases it would have reported will not come. The mode
+// stays open, and Escape leaves it.
 func (b *Binder) stopAllHotkeyRepeats() {
 	b.motion.ReleaseAll()
 
 	b.hotkeyRepeatMu.Lock()
 	cancels := b.hotkeyRepeatCancels
 	b.hotkeyRepeatCancels = nil
+	holds := b.holdReleases
+	b.holdReleases = nil
 	b.hotkeyRepeatMu.Unlock()
 
 	for _, cancel := range cancels {
 		cancel()
 	}
+
+	for _, released := range holds {
+		signalHold(released, false)
+	}
+}
+
+// bindingHolds reports whether any step of a binding opens a mode with --hold.
+func bindingHolds(actions []string, cfg *config.Config) bool {
+	hold, _ := modecmd.Lookup(modecmd.FlagHold)
+
+	return anyBindingStep(actions, cfg, func(step string) bool {
+		if _, isMode := modecmd.LookupMode(commandOf(step)); !isMode {
+			return false
+		}
+
+		return slices.ContainsFunc(splitArgs(step)[1:], hold.Match)
+	})
 }
 
 func (b *Binder) hotkeyActionsRepeatWhileHeld(actions []string, cfg *config.Config) bool {

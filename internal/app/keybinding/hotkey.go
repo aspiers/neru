@@ -16,7 +16,7 @@ import (
 // modifiers left held by the hotkey that opened it.
 //
 // It is declared here, at the consumer, rather than taken from the component
-// that satisfies it, and names only the two methods binding hotkeys calls. That
+// that satisfies it, and names only the methods binding hotkeys calls. That
 // is what let this package leave internal/app. The App passes its mode handler
 // without dragging the package along. The other interfaces here follow suit.
 type ModeBindings interface {
@@ -26,6 +26,11 @@ type ModeBindings interface {
 	// SuppressModifiersForHotkey stops modifiers still physically held from
 	// leaking into the mode a hotkey just opened.
 	SuppressModifiersForHotkey(mods action.Modifiers)
+	// ArmHold tells the mode handler that key is about to open a mode with
+	// --hold, so the session it opens is the key's to end.
+	ArmHold(key string)
+	// ReleaseHold ends the session key holds open, once the key is up.
+	ReleaseHold(key string)
 }
 
 // EnabledState is the part of the application state that decides whether
@@ -101,6 +106,9 @@ type Binder struct {
 	// thread and the repeat goroutines.
 	hotkeyRepeatMu      sync.Mutex
 	hotkeyRepeatCancels map[string]context.CancelFunc
+	// holdReleases ends each held --hold binding by key: true when the key came
+	// up, false when the hotkey table was dropped under it.
+	holdReleases map[string]chan bool
 
 	// hotkeyRegistrationMu serializes re-registration, which can be triggered
 	// concurrently by a focus change, a config reload and the systray.
