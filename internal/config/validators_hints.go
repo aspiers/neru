@@ -378,9 +378,15 @@ func (c *Config) validateHintSearchInputPlacement() error {
 	return validateMinValue(c.Hints.SearchInputUI.Width, 1, "hints.search_input_ui.width")
 }
 
-// validateHintScanDepth checks how deep the accessibility tree walk may go.
+// validateHintScanDepth checks how deep the accessibility tree walk may go,
+// and how far apart the targets it yields must be.
 func (c *Config) validateHintScanDepth() error {
-	return validateMinValue(c.Hints.MaxDepth, 0, "hints.max_depth")
+	err := validateMinValue(c.Hints.MaxDepth, 0, "hints.max_depth")
+	if err != nil {
+		return err
+	}
+
+	return validateMinValue(c.Hints.MinHintDist, 0, "hints.min_hint_dist")
 }
 
 // validateHintMissionControl checks the steps run as Mission Control opens and

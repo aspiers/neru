@@ -198,6 +198,12 @@ func hintsCases() []hintsCase {
 			placement: HintPlacementBottom,
 		},
 		{
+			name:      "negative min hint dist",
+			breakIt:   func(c *Config) { c.Hints.MinHintDist = -1 },
+			message:   "[INVALID_CONFIG] hints.min_hint_dist must be at least 0",
+			placement: HintPlacementBottom,
+		},
+		{
 			name: "mc actions without detect",
 			breakIt: func(c *Config) {
 				c.Hints.DetectMissionControl = false

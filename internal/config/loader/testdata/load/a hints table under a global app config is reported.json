@@ -6,6 +6,7 @@
     "+ .appConfigs[0].hotkeys = null",
     "+ .appConfigs[0].ignoreClickableCheck = null",
     "+ .appConfigs[0].labelDirection = \"\"",
+    "+ .appConfigs[0].minHintDist = null",
     "+ .appConfigs[0].scrollStep = null",
     "+ .appConfigs[0].scrollStepFull = null",
     "+ .appConfigs[0].scrollStepHalf = null",

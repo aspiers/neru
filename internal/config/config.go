@@ -243,6 +243,7 @@ type AppConfig struct {
 	AdditionalClickable  []string                       `json:"additionalClickable"  toml:"additional_clickable_roles"`
 	IgnoreClickableCheck *bool                          `json:"ignoreClickableCheck" toml:"ignore_clickable_check,omitempty"`
 	VisibleCheckEnabled  *bool                          `json:"visibleCheckEnabled"  toml:"visible_check_enabled,omitempty"`
+	MinHintDist          *int                           `json:"minHintDist"          toml:"min_hint_dist,omitempty"`
 	ScrollStep           *int                           `json:"scrollStep"           toml:"scroll_step,omitempty"`
 	ScrollStepHalf       *int                           `json:"scrollStepHalf"       toml:"scroll_step_half,omitempty"`
 	ScrollStepFull       *int                           `json:"scrollStepFull"       toml:"scroll_step_full,omitempty"`
@@ -567,6 +568,7 @@ type HintsConfig struct {
 	LabelDirection    string              `json:"labelDirection"    toml:"label_direction"`
 	LabelAlternation  string              `json:"labelAlternation"  toml:"label_alternation"`
 	MaxDepth          int                 `json:"maxDepth"          toml:"max_depth"`
+	MinHintDist       int                 `json:"minHintDist"       toml:"min_hint_dist"`
 	UI                HintsUI             `json:"ui"                toml:"ui"`
 	SearchInputUI     SearchInputUI       `json:"searchInputUi"     toml:"search_input_ui"`
 	BoundaryHighlight BoundaryHighlightUI `json:"boundaryHighlight" toml:"boundary_highlight"`

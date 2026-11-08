@@ -118,6 +118,14 @@ func rejectHintsFields(modeName string) AppConfigFieldValidator {
 			)
 		}
 
+		if appConfig.MinHintDist != nil {
+			return derrors.Newf(
+				derrors.CodeInvalidConfig,
+				"%s.app_configs[%d].min_hint_dist is only valid for hints mode",
+				modeName, idx,
+			)
+		}
+
 		return rejectSelectWith(modeName)(idx, appConfig)
 	}
 }
@@ -244,6 +252,11 @@ func (c *Config) ValidateAppConfigs() error {
 					"hints.app_configs[%d].label_direction must be %q or %q",
 					idx, domain.LabelDirectionReverse, domain.LabelDirectionNormal,
 				)
+			}
+
+			if appConfig.MinHintDist != nil {
+				return validateMinValue(*appConfig.MinHintDist, 0,
+					fmt.Sprintf("hints.app_configs[%d].min_hint_dist", idx))
 			}
 
 			return nil

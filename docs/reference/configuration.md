@@ -583,6 +583,7 @@ font_size = 12
 | `label_direction`                  | string       | `"normal"`               | `"normal"` or `"reverse"`, see [Choosing a label direction](#choosing-a-label-direction). Overridable per app and with `neru hints --label-direction`      |
 | `label_alternation`                | string       | `"none"`                 | `"none"` or `"halves"`, see [Alternating hands](#alternating-hands) |
 | `max_depth`                        | int          | `50`                     | Deepest accessibility tree level to read, `0` for unlimited                                                                                                               |
+| `min_hint_dist`                    | int          | `0`                      | When two targets' centers are closer than this many pixels, drop the one with the smaller box, before labels are assigned. `0` keeps every target. Overridable per app |
 | `include_menubar_hints`            | bool         | `false`                  | Show hints on menubar items                                                                                                                                |
 | `include_dock_hints`               | bool         | `false`                  | Show hints on Dock items, and on Mission Control's windows and desktops while `detect_mission_control` is on                                              |
 | `include_nc_hints`                 | bool         | `false`                  | Show hints in Notification Center                                                                                                                          |
@@ -885,6 +886,7 @@ applies is under [Per-app hotkey overrides](#per-app-hotkey-overrides).
 | `additional_clickable_roles` | array  | Extra roles to treat as clickable, same vocabulary as [`clickable_roles`](#clickable-roles) |
 | `ignore_clickable_check`     | bool   | Hint elements of the clickable roles in this app even when it reports them as disabled. On macOS it also skips the press-action, hidden and hit tests |
 | `visible_check_enabled`      | bool   | Enable visibility hit-test for this app                                                      |
+| `min_hint_dist`              | int    | [`min_hint_dist`](#hints-options) for this app                                               |
 | `hotkeys`                    | map    | [per-app hotkey overrides](#per-app-hotkey-overrides)                                        |
 | `select_with`                | map    | Entries that replace [`select_with`](#select-with-modifiers) ones for the same modifier set while this app is focused. `"__disabled__"` removes one |
 

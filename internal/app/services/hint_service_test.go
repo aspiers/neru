@@ -1879,3 +1879,44 @@ func TestHintService_GenerateHintsSegment_PassesTargets(t *testing.T) {
 		t.Errorf("detector got targets %q, want %q", got, domain.SegmentTargetsControls)
 	}
 }
+
+func TestHintService_GenerateHints_DropsCrowdedTargetsBeforeLabeling(t *testing.T) {
+	mockAcc := &mocks.MockAccessibilityPort{}
+	mockAcc.ClickableElementsFunc = func(_ context.Context, _ ports.ElementFilter) ([]*element.Element, error) {
+		return []*element.Element{
+			mustNewElement("small", image.Rect(0, 0, 10, 10)),
+			mustNewElement("big", image.Rect(5, 0, 25, 20)),
+			mustNewElement("far", image.Rect(200, 0, 210, 10)),
+		}, nil
+	}
+
+	generator, _ := hint.NewAlphabetGenerator("asdf", hint.LabelDirectionNormal)
+	service := services.NewHintService(
+		mockAcc,
+		&mocks.MockOverlayPort{},
+		&mocks.MockSystemPort{},
+		generator,
+		config.HintsConfig{MinHintDist: 20},
+		logger.Get(),
+		nil,
+	)
+
+	hints, err := service.GenerateHints(context.Background(), nil, nil, "app", "", "", "", false)
+	if err != nil {
+		t.Fatalf("GenerateHints() unexpected error: %v", err)
+	}
+
+	got := make([]string, 0, len(hints))
+	for _, h := range hints {
+		got = append(got, string(h.Element().ID()))
+	}
+
+	if want := []string{"big", "far"}; !slices.Equal(got, want) {
+		t.Errorf("GenerateHints() targets = %v, want %v", got, want)
+	}
+
+	// The labels are dealt to the survivors, so none is spent on the dropped one.
+	if hints[0].Label() != "A" || hints[1].Label() != "S" {
+		t.Errorf("labels = %q, %q, want A, S", hints[0].Label(), hints[1].Label())
+	}
+}

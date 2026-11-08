@@ -1,6 +1,7 @@
 package config_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/y3owk1n/neru/internal/config"
@@ -195,5 +196,75 @@ func TestLabelDirectionForApp(t *testing.T) {
 
 	if got := cfg.Hints.LabelDirectionForApp(bundleExample); got != dirNormal {
 		t.Errorf("LabelDirectionForApp(empty global) = %q, want %q", got, dirNormal)
+	}
+}
+
+func TestMinHintDistForApp(t *testing.T) {
+	appDist := 30
+	cfg := config.DefaultConfig()
+	cfg.Hints.MinHintDist = 12
+	cfg.Hints.AppConfigs = []config.AppConfig{{BundleID: bundleExample, MinHintDist: &appDist}}
+
+	if got := cfg.Hints.MinHintDistForApp(bundleExample); got != appDist {
+		t.Errorf("MinHintDistForApp(app with override) = %d, want %d", got, appDist)
+	}
+
+	if got := cfg.Hints.MinHintDistForApp("com.other"); got != 12 {
+		t.Errorf("MinHintDistForApp(app without override) = %d, want 12", got)
+	}
+}
+
+func TestValidateAppConfigs_MinHintDist(t *testing.T) {
+	ptr := func(v int) *int { return &v }
+
+	tests := []struct {
+		name    string
+		apply   func(*config.Config, *int)
+		dist    *int
+		wantErr string
+	}{
+		{
+			name: "hints app accepts zero",
+			apply: func(c *config.Config, d *int) {
+				c.Hints.AppConfigs = []config.AppConfig{{BundleID: bundleExample, MinHintDist: d}}
+			},
+			dist: ptr(0),
+		},
+		{
+			name: "hints app refuses negative",
+			apply: func(c *config.Config, d *int) {
+				c.Hints.AppConfigs = []config.AppConfig{{BundleID: bundleExample, MinHintDist: d}}
+			},
+			dist:    ptr(-5),
+			wantErr: "hints.app_configs[0].min_hint_dist must be at least 0",
+		},
+		{
+			name: "grid app refuses it",
+			apply: func(c *config.Config, d *int) {
+				c.Grid.AppConfigs = []config.AppConfig{{BundleID: bundleExample, MinHintDist: d}}
+			},
+			dist:    ptr(20),
+			wantErr: "grid.app_configs[0].min_hint_dist is only valid for hints mode",
+		},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			cfg := config.DefaultConfig()
+			testCase.apply(cfg, testCase.dist)
+
+			err := cfg.Validate()
+			if testCase.wantErr == "" {
+				if err != nil {
+					t.Fatalf("Validate() unexpected error: %v", err)
+				}
+
+				return
+			}
+
+			if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
+				t.Fatalf("Validate() = %v, want error containing %q", err, testCase.wantErr)
+			}
+		})
 	}
 }
