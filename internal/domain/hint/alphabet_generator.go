@@ -45,7 +45,18 @@ const (
 	// near each other which can hide the label hint key when many elements
 	// share a prefix. This is the default.
 	LabelDirectionNormal
+
+	// LabelDirectionSpatial gives the most isolated elements single-character
+	// labels and splits the rest into screen regions, one first character
+	// per region, so typing the first key narrows the hints to one area.
+	LabelDirectionSpatial
 )
+
+// LabelDirections returns every label direction, so callers can prepare a
+// generator for each one.
+func LabelDirections() []LabelDirection {
+	return []LabelDirection{LabelDirectionReverse, LabelDirectionNormal, LabelDirectionSpatial}
+}
 
 // String returns the canonical config representation of the label direction.
 func (d LabelDirection) String() string {
@@ -54,6 +65,8 @@ func (d LabelDirection) String() string {
 		return "reverse"
 	case LabelDirectionNormal:
 		return "normal"
+	case LabelDirectionSpatial:
+		return "spatial"
 	default:
 		return "normal"
 	}
@@ -66,23 +79,10 @@ func LabelDirectionFromString(s string) LabelDirection {
 	switch s {
 	case "reverse":
 		return LabelDirectionReverse
+	case "spatial":
+		return LabelDirectionSpatial
 	default:
 		return LabelDirectionNormal
-	}
-}
-
-// Opposite returns the other label direction. It is safe to call on any
-// direction value (including unknown ones), where it falls back to
-// LabelDirectionReverse (the opposite of the user-facing default
-// LabelDirectionNormal).
-func (d LabelDirection) Opposite() LabelDirection {
-	switch d {
-	case LabelDirectionReverse:
-		return LabelDirectionNormal
-	case LabelDirectionNormal:
-		return LabelDirectionReverse
-	default:
-		return LabelDirectionReverse
 	}
 }
 
@@ -205,7 +205,12 @@ func (g *AlphabetGenerator) Generate(
 		sorted = sorted[:g.maxHints]
 	}
 
-	labels := g.generateLabels(len(sorted))
+	var labels []string
+	if g.labelDirection == LabelDirectionSpatial {
+		labels = spatialLabels(sorted, []rune(g.uppercaseChars), g.alternates(len(sorted)))
+	} else {
+		labels = g.generateLabels(len(sorted))
+	}
 
 	hints := make([]*Interface, len(sorted))
 	for index, element := range sorted {
@@ -400,16 +405,26 @@ func (g *AlphabetGenerator) generateLabels(count int) []string {
 	return labels
 }
 
+// alternates reports whether labels for count hints alternate hands. Within
+// the alphabet's size every label is one key, and beyond alternatingCapacity
+// alternation would lengthen labels, so it does not apply there.
+func (g *AlphabetGenerator) alternates(count int) bool {
+	numChars := len([]rune(g.uppercaseChars))
+
+	return g.labelAlternation == LabelAlternationHalves && count > numChars &&
+		count <= alternatingCapacity(numChars)
+}
+
 // computeLabels performs the actual label generation (extracted for caching).
 // It dispatches to the reverse or normal algorithm based on the configured
-// label direction.
+// label direction. Spatial labels depend on element positions, so Generate
+// computes them itself and a count alone yields the normal labels.
 func (g *AlphabetGenerator) computeLabels(count int) []string {
 	chars := []rune(g.uppercaseChars)
 	numChars := len(chars)
 	labels := make([]string, 0, count)
 
-	if g.labelAlternation == LabelAlternationHalves && count > numChars &&
-		count <= alternatingCapacity(numChars) {
+	if g.alternates(count) {
 		if g.labelDirection == LabelDirectionReverse {
 			return computeLabelsAlternatingReverse(count, chars, labels)
 		}

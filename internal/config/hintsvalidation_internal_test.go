@@ -266,7 +266,7 @@ func hintsCases() []hintsCase {
 		{
 			name:      "bad label direction",
 			breakIt:   func(c *Config) { c.Hints.LabelDirection = placementSideways },
-			message:   "[INVALID_CONFIG] hints.label_direction must be \"reverse\" or \"normal\"",
+			message:   "[INVALID_CONFIG] hints.label_direction must be \"normal\", \"reverse\" or \"spatial\"",
 			placement: HintPlacementBottom,
 		},
 		{

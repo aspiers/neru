@@ -13,6 +13,7 @@ import (
 const (
 	dirNormalStr  = "normal"
 	dirReverseStr = "reverse"
+	dirSpatialStr = "spatial"
 )
 
 func TestNewHint(t *testing.T) {
@@ -579,6 +580,7 @@ func TestLabelDirectionFromString(t *testing.T) {
 	}{
 		{dirReverseStr, hint.LabelDirectionReverse},
 		{dirNormalStr, hint.LabelDirectionNormal},
+		{dirSpatialStr, hint.LabelDirectionSpatial},
 		{"", hint.LabelDirectionNormal},       // empty defaults to normal
 		{"typo", hint.LabelDirectionNormal},   // unknown defaults to normal
 		{"NORMAL", hint.LabelDirectionNormal}, // matching is case-sensitive
@@ -607,37 +609,13 @@ func TestLabelDirection_String(t *testing.T) {
 		t.Errorf("LabelDirectionNormal.String() = %q, want %q", got, dirNormalStr)
 	}
 
+	if got := hint.LabelDirectionSpatial.String(); got != dirSpatialStr {
+		t.Errorf("LabelDirectionSpatial.String() = %q, want %q", got, dirSpatialStr)
+	}
+
 	// Unknown values fall back to the default.
 	if got := hint.LabelDirection(99).String(); got != dirNormalStr {
 		t.Errorf("LabelDirection(99).String() = %q, want %q", got, dirNormalStr)
-	}
-}
-
-func TestLabelDirection_Opposite(t *testing.T) {
-	if got := hint.LabelDirectionReverse.Opposite(); got != hint.LabelDirectionNormal {
-		t.Errorf(
-			"LabelDirectionReverse.Opposite() = %v, want %v",
-			got,
-			hint.LabelDirectionNormal,
-		)
-	}
-
-	if got := hint.LabelDirectionNormal.Opposite(); got != hint.LabelDirectionReverse {
-		t.Errorf(
-			"LabelDirectionNormal.Opposite() = %v, want %v",
-			got,
-			hint.LabelDirectionReverse,
-		)
-	}
-
-	// Unknown values fall back to LabelDirectionNormal (the default), and
-	// its opposite is LabelDirectionReverse.
-	if got := hint.LabelDirection(99).Opposite(); got != hint.LabelDirectionReverse {
-		t.Errorf(
-			"LabelDirection(99).Opposite() = %v, want %v",
-			got,
-			hint.LabelDirectionReverse,
-		)
 	}
 }
 

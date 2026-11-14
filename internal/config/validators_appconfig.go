@@ -237,12 +237,12 @@ func (c *Config) ValidateAppConfigs() error {
 			}
 
 			switch appConfig.LabelDirection {
-			case domain.LabelDirectionReverse, domain.LabelDirectionNormal, "":
+			case domain.LabelDirectionReverse, domain.LabelDirectionNormal, domain.LabelDirectionSpatial, "":
 			default:
 				return derrors.Newf(
 					derrors.CodeInvalidConfig,
-					"hints.app_configs[%d].label_direction must be %q or %q",
-					idx, domain.LabelDirectionReverse, domain.LabelDirectionNormal,
+					"hints.app_configs[%d].label_direction must be %q, %q or %q",
+					idx, domain.LabelDirectionNormal, domain.LabelDirectionReverse, domain.LabelDirectionSpatial,
 				)
 			}
 

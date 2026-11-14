@@ -94,7 +94,7 @@ const (
 	msgTextValue                = "--text requires a value (use comma-separated: --text=foo,bar)"
 	msgStrategyValue            = "--strategy requires axtree, vision, contour, or segment"
 	msgCaptureScopeValue        = "--capture-scope requires window or screen"
-	msgLabelDirectionValue      = "--label-direction requires normal or reverse"
+	msgLabelDirectionValue      = "--label-direction requires normal, reverse or spatial"
 	msgTargetsValue             = `--targets requires JSON listing at least one target with a width and height, as {"hints":[{"x":10,"y":20,"width":80,"height":24}]}`
 	msgZoomToDepthValue         = "--zoom-to-depth requires a non-negative integer"
 	msgCursorSelectionModeValue = "--cursor-selection-mode requires follow or hold"
@@ -131,7 +131,7 @@ const (
 	usageText                = "Only hint elements whose text contains one of these, comma-separated and case-insensitive. Repeat to add more"
 	usageStrategy            = "How hints find elements: axtree (accessibility tree), vision (OCR), contour (shape detection) or segment (controls and labels from pixels). " + usageCycle + ", as in --strategy=axtree,vision. " + usageCycleToggle
 	usageCaptureScope        = "Region to work in: window (the focused window) or screen (the whole screen). " + usageCycle + ", as in --capture-scope=window,screen. " + usageCycleToggle
-	usageLabelDirection      = "Label order: normal (shorter labels first) or reverse (spread across the alphabet)"
+	usageLabelDirection      = "Label order: normal (shorter labels first), reverse (spread across the alphabet) or spatial (one first key per screen region)"
 	usageSplitWord           = "Hint each word of detected text separately. Needs the vision strategy"
 	usageTargets             = "Label these targets instead of scanning, as JSON in the shape 'neru query hints --json' prints. Refuses the flags that decide what a scan collects, and --repeat"
 	usageNoSubgrid           = "Select a cell's center as soon as its label is typed, without opening the subgrid"
@@ -723,11 +723,12 @@ func ParseCaptureScope(value string) (string, error) {
 // ParseLabelDirection reads a label direction, the value --label-direction
 // accepts. Exported for the hints probe, for the reason ParseStrategy is.
 func ParseLabelDirection(value string) (string, error) {
-	if value != domain.LabelDirectionNormal && value != domain.LabelDirectionReverse {
+	switch value {
+	case domain.LabelDirectionNormal, domain.LabelDirectionReverse, domain.LabelDirectionSpatial:
+		return value, nil
+	default:
 		return "", invalid(msgLabelDirectionValue)
 	}
-
-	return value, nil
 }
 
 // parseCycle reads a value that may be a cycle list. It returns the first

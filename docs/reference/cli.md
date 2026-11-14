@@ -465,7 +465,7 @@ Region to work in: window (the focused window) or screen (the whole screen). A c
 
 Takes a value. Modes: `hints`.
 
-Label order: normal (shorter labels first) or reverse (spread across the alphabet).
+Label order: normal (shorter labels first), reverse (spread across the alphabet) or spatial (one first key per screen region).
 
 #### `--targets`
 

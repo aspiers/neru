@@ -484,12 +484,12 @@ func (c *Config) validateHintVocabulary() error {
 	}
 
 	switch c.Hints.LabelDirection {
-	case domain.LabelDirectionReverse, domain.LabelDirectionNormal, "":
+	case domain.LabelDirectionReverse, domain.LabelDirectionNormal, domain.LabelDirectionSpatial, "":
 	default:
 		return derrors.Newf(
 			derrors.CodeInvalidConfig,
-			"hints.label_direction must be %q or %q",
-			domain.LabelDirectionReverse, domain.LabelDirectionNormal,
+			"hints.label_direction must be %q, %q or %q",
+			domain.LabelDirectionNormal, domain.LabelDirectionReverse, domain.LabelDirectionSpatial,
 		)
 	}
 

@@ -236,9 +236,9 @@ func (a *App) updateServiceConfigs(cfg *config.Config) {
 			a.hintService.UpdateGenerator(a.ctx, newGen)
 		}
 
-		// Re-register the opposite-direction generator so the per-activation
+		// Re-register the other-direction generators so the per-activation
 		// override path keeps working after a config reload.
-		registerOppositeLabelDirectionGenerator(a, a.hintService, cfg)
+		registerOtherLabelDirectionGenerators(a, a.hintService, cfg)
 	}
 
 	if a.scrollService != nil {

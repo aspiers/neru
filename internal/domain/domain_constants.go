@@ -141,6 +141,10 @@ const (
 	// LabelDirectionNormal uses the original prefix-avoidance algorithm that
 	// prefers shorter labels. This is the default.
 	LabelDirectionNormal = "normal"
+
+	// LabelDirectionSpatial gives each screen region its own first character
+	// and the most isolated elements single-character labels.
+	LabelDirectionSpatial = "spatial"
 )
 
 // Hint label hand alternation, the values hints.label_alternation accepts.
