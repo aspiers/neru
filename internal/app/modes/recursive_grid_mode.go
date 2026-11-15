@@ -25,6 +25,7 @@ var (
 	_ screenRefresher         = (*RecursiveGridMode)(nil)
 	_ captureScopeReporter    = (*RecursiveGridMode)(nil)
 	_ selectionRegionReporter = (*RecursiveGridMode)(nil)
+	_ holdReleaser            = (*RecursiveGridMode)(nil)
 )
 
 // RecursiveGridMode implements the Mode interface for recursive-grid navigation.

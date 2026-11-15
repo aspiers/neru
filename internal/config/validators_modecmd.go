@@ -50,8 +50,25 @@ func (c *Config) ValidateModeCommands(warnings *Warnings) error {
 			warnings.Addf("%s: %s", field, derrors.Message(warning))
 		}
 
+		if activation.Hold != nil && *activation.Hold && !holdHasAKey(field) {
+			warnings.Addf("%s: %s", field, derrors.Message(modecmd.HoldNeedsHotkey()))
+		}
+
 		return nil
 	})
+}
+
+// holdHasAKey reports whether a binding at field can be run by a global hotkey,
+// the only thing whose release ends a --hold. A macro is let through because a
+// hotkey may call it.
+func holdHasAKey(field string) bool {
+	for _, prefix := range []string{"hotkeys.", "app_configs[", "macros."} {
+		if strings.HasPrefix(field, prefix) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // checkDeclaredMode refuses a step that enters a declared mode nothing

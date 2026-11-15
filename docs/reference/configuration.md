@@ -580,9 +580,10 @@ font_size = 12
 | `strategy`                         | string       | `"axtree"`               | Element detection: `"axtree"`, `"vision"`, `"contour"` or `"segment"`. Overridable per app                                                                              |
 | `capture_scope`                    | string       | `"window"`               | Region `vision`, `contour` and `segment` scan: `"window"` (the screen if nothing is focused) or `"screen"`. Overridable per app and with `neru hints --capture-scope` |
 | `hint_characters`                  | string       | `"asdfghjkl"`            | Characters used for labels. Refused if empty, shorter than 2, non-ASCII, or with a repeated character |
-| `label_direction`                  | string       | `"normal"`               | `"normal"` or `"reverse"`, see [Choosing a label direction](#choosing-a-label-direction). Overridable per app and with `neru hints --label-direction`      |
+| `label_direction`                  | string       | `"normal"`               | `"normal"`, `"reverse"` or `"spatial"`, see [Choosing a label direction](#choosing-a-label-direction). Overridable per app and with `neru hints --label-direction` |
 | `label_alternation`                | string       | `"none"`                 | `"none"` or `"halves"`, see [Alternating hands](#alternating-hands) |
 | `max_depth`                        | int          | `50`                     | Deepest accessibility tree level to read, `0` for unlimited                                                                                                               |
+| `min_hint_dist`                    | int          | `0`                      | When two targets' centers are closer than this many pixels, drop the one with the smaller box, before labels are assigned. `0` keeps every target. Overridable per app |
 | `include_menubar_hints`            | bool         | `false`                  | Show hints on menubar items                                                                                                                                |
 | `include_dock_hints`               | bool         | `false`                  | Show hints on Dock items, and on Mission Control's windows and desktops while `detect_mission_control` is on                                              |
 | `include_nc_hints`                 | bool         | `false`                  | Show hints in Notification Center                                                                                                                          |
@@ -607,11 +608,15 @@ single-character labels run out. With `asdf` and 5 elements:
 | ------------------ | ---------------- | ---------------------------------------------------------------------------------- |
 | `normal` (default) | `A S D FA FS`    | Keeps 3 single-char labels, then expands the 4th alphabet slot into 2-char labels. |
 | `reverse`          | `AA SA DA FA AS` | Fills the 2-char tier uniformly from the first alphabet character.                 |
+| `spatial`          | depends on layout | As many single-char labels as `normal`, given to the elements farthest from any other. The rest are split into screen regions, one first character each. |
 
 Use `normal` for most workflows and for short alphabets, since it needs fewer
 keystrokes. Use `reverse` when many hints cluster in one region or you
 regularly need more than `len(hint_characters)` hints, since it spreads first
-characters evenly. Set it per app in the [per-app config](#hints-per-app-config)
+characters evenly. Use `spatial` when you want the first key to pick an area
+of the screen: after it, only that region's hints stay up. Its labels follow
+the layout, so the same element can get a different label when others appear
+nearby. Set it per app in the [per-app config](#hints-per-app-config)
 or per activation with [`neru hints --label-direction`](cli.md#neru-hints).
 
 #### Alternating hands
@@ -627,7 +632,7 @@ Alternation fits fewer labels of each length. With L and R characters in the
 two halves and N in all, it applies from N+1 hints up to `L*R*N`, which is 180
 for the default. Labels reach three characters after `2*L*R` hints (40)
 instead of after `N*N` (81). Above `L*R*N` hints, or with fewer than four characters, labels
-are the same as with `"none"`. It works with both label directions.
+are the same as with `"none"`. It works with every label direction.
 
 ### Clickable roles
 
@@ -881,10 +886,11 @@ applies is under [Per-app hotkey overrides](#per-app-hotkey-overrides).
 | `bundle_id`                  | string | App bundle ID                                                                                |
 | `strategy`                   | string | `"axtree"`, `"vision"`, `"contour"` or `"segment"`                                           |
 | `capture_scope`              | string | `"window"` or `"screen"`                                                                     |
-| `label_direction`            | string | `"normal"` or `"reverse"`                                                                    |
+| `label_direction`            | string | `"normal"`, `"reverse"` or `"spatial"`                                                       |
 | `additional_clickable_roles` | array  | Extra roles to treat as clickable, same vocabulary as [`clickable_roles`](#clickable-roles) |
 | `ignore_clickable_check`     | bool   | Hint elements of the clickable roles in this app even when it reports them as disabled. On macOS it also skips the press-action, hidden and hit tests |
 | `visible_check_enabled`      | bool   | Enable visibility hit-test for this app                                                      |
+| `min_hint_dist`              | int    | [`min_hint_dist`](#hints-options) for this app                                               |
 | `hotkeys`                    | map    | [per-app hotkey overrides](#per-app-hotkey-overrides)                                        |
 | `select_with`                | map    | Entries that replace [`select_with`](#select-with-modifiers) ones for the same modifier set while this app is focused. `"__disabled__"` removes one |
 

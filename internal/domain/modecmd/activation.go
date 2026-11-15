@@ -45,6 +45,11 @@ type Activation struct {
 	// Toggle exits to idle when the mode is already active.
 	Toggle *bool
 
+	// Hold keeps the mode open only while the hotkey that opened it is held.
+	// Only a [hotkeys] binding has a key to release, so anywhere else it is
+	// inert.
+	Hold *bool
+
 	// Search opens the search input as the mode activates.
 	Search *bool
 

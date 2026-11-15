@@ -297,6 +297,20 @@ func (s *HintService) generate(
 		return nil, err
 	}
 
+	s.mu.RLock()
+	minDist := s.config.MinHintDistForApp(bundleID)
+	s.mu.RUnlock()
+
+	if minDist > 0 {
+		found := len(elements)
+		elements = element.DropCrowded(elements, minDist)
+
+		s.logger.Debug("Dropped crowded hint targets",
+			zap.Int("min_hint_dist", minDist),
+			zap.Int("found", found),
+			zap.Int("kept", len(elements)))
+	}
+
 	return s.LabelElements(ctx, elements, bundleID, labelDirectionOverride)
 }
 

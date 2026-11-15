@@ -388,6 +388,8 @@ func defaultHints() HintsConfig {
 		LabelDirection:   domain.LabelDirectionNormal,
 		LabelAlternation: domain.LabelAlternationNone,
 		MaxDepth:         element.DefaultMaxDepth,
+		// 0 keeps every target, however close.
+		MinHintDist: 0,
 		Hotkeys: map[string]StringOrStringArray{
 			KeyDisplayEscape:    {CmdIdle},
 			"/":                 {"action search_hints"},

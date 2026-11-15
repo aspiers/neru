@@ -86,42 +86,23 @@ func (m *Manager) RegisterWithRelease(
 	pressCallback ports.HotkeyCallback,
 	releaseCallback ports.HotkeyCallback,
 ) (ports.HotkeyID, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	return m.register(keyString, pressCallback, releaseCallback, false)
+}
 
-	hotkeyID := m.nextID
-	m.nextID++
-	m.callbacks[hotkeyID] = hotkeyCallbacks{press: pressCallback, release: releaseCallback}
-	m.keys[hotkeyID] = keyString
+// The binder type-asserts this for a --hold binding, so drift would leave a
+// held mode without the keyboard on X11.
+var _ ports.HotkeyHandoffRegistrar = (*Manager)(nil)
 
-	switch m.backend {
-	case platform.BackendX11:
-		err := m.registerX11Hotkey(hotkeyID, keyString)
-		if err != nil {
-			delete(m.callbacks, hotkeyID)
-			delete(m.keys, hotkeyID)
-
-			return 0, err
-		}
-	case platform.BackendWaylandWlroots, platform.BackendWaylandKDE, platform.BackendWaylandCOSMIC,
-		platform.BackendWaylandGNOME, platform.BackendWaylandOther:
-		m.rebuildWaylandBindings()
-		m.ensureWaylandStarted()
-	case platform.BackendUnknown:
-		m.logger.Debug(
-			"Registering hotkey in Linux manager",
-			zap.String("key", keyString),
-			zap.String("backend", m.backend.String()),
-		)
-	default:
-		m.logger.Debug(
-			"Registering hotkey in Linux manager",
-			zap.String("key", keyString),
-			zap.String("backend", m.backend.String()),
-		)
-	}
-
-	return hotkeyID, nil
+// RegisterWithHandoff is RegisterWithRelease for a binding whose press opens a
+// mode that captures the keyboard while the key is held. On X11 the press's
+// grab is given up and the release polled for. The evdev proxy holds no grab
+// a mode competes with, so there it is RegisterWithRelease.
+func (m *Manager) RegisterWithHandoff(
+	keyString string,
+	pressCallback ports.HotkeyCallback,
+	releaseCallback ports.HotkeyCallback,
+) (ports.HotkeyID, error) {
+	return m.register(keyString, pressCallback, releaseCallback, true)
 }
 
 // Unregister removes a previously registered hotkey by its ID.
@@ -194,6 +175,52 @@ func (m *Manager) HealthCheck() bool {
 	}
 
 	return m.waylandHotkeys.DeviceCount() > 0
+}
+
+// register binds keyString on the active backend, handing the X11 grab over
+// when handoff is set.
+func (m *Manager) register(
+	keyString string,
+	pressCallback ports.HotkeyCallback,
+	releaseCallback ports.HotkeyCallback,
+	handoff bool,
+) (ports.HotkeyID, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	hotkeyID := m.nextID
+	m.nextID++
+	m.callbacks[hotkeyID] = hotkeyCallbacks{press: pressCallback, release: releaseCallback}
+	m.keys[hotkeyID] = keyString
+
+	switch m.backend {
+	case platform.BackendX11:
+		err := m.registerX11Hotkey(hotkeyID, keyString, handoff)
+		if err != nil {
+			delete(m.callbacks, hotkeyID)
+			delete(m.keys, hotkeyID)
+
+			return 0, err
+		}
+	case platform.BackendWaylandWlroots, platform.BackendWaylandKDE, platform.BackendWaylandCOSMIC,
+		platform.BackendWaylandGNOME, platform.BackendWaylandOther:
+		m.rebuildWaylandBindings()
+		m.ensureWaylandStarted()
+	case platform.BackendUnknown:
+		m.logger.Debug(
+			"Registering hotkey in Linux manager",
+			zap.String("key", keyString),
+			zap.String("backend", m.backend.String()),
+		)
+	default:
+		m.logger.Debug(
+			"Registering hotkey in Linux manager",
+			zap.String("key", keyString),
+			zap.String("backend", m.backend.String()),
+		)
+	}
+
+	return hotkeyID, nil
 }
 
 // rebuildWaylandBindings re-syncs the evdev listener with the current set of

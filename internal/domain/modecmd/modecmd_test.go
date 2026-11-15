@@ -119,6 +119,12 @@ func flagCases() map[modecmd.Flag]flagCase {
 			applied: func(a modecmd.Activation) bool { return a.Toggle != nil && *a.Toggle },
 			build:   func(a *modecmd.Activation) { a.Toggle = new(true) },
 		},
+		modecmd.FlagHold: {
+			mode:    domain.ModeRecursiveGrid,
+			args:    []string{"--hold"},
+			applied: func(a modecmd.Activation) bool { return a.Hold != nil && *a.Hold },
+			build:   func(a *modecmd.Activation) { a.Hold = new(true) },
+		},
 		modecmd.FlagSearch: {
 			mode:    domain.ModeHints,
 			args:    []string{argSearch},
@@ -719,12 +725,12 @@ func TestParse_RefusalMessages(t *testing.T) {
 		{
 			domain.ModeHints,
 			[]string{"--label-direction"},
-			"--label-direction requires normal or reverse",
+			"--label-direction requires normal, reverse or spatial",
 		},
 		{
 			domain.ModeHints,
 			[]string{"--label-direction=sideways"},
-			"--label-direction requires normal or reverse",
+			"--label-direction requires normal, reverse or spatial",
 		},
 		{domain.ModeHints, []string{"--targets"}, msgTargets},
 		{domain.ModeHints, []string{"--targets=not json"}, msgTargets},

@@ -331,6 +331,26 @@ Enter and leave a mode with one key:
 "Ctrl+H" = "hints --toggle"
 ```
 
+### Hold a key to keep a mode open
+
+Hold the key, pick cells while the pointer follows, and let go to finish:
+
+```toml
+[hotkeys]
+"F19" = "recursive_grid --hold --action move_mouse"
+```
+
+Releasing the key runs the `--action` on the selection and leaves the mode.
+If no cell was picked yet, the mode cancels, so a stray tap does nothing.
+Without `--action`, the release only leaves the mode. `Escape` still cancels
+while the key is down. Grid and recursive grid take `--hold`, and only in a
+`[hotkeys]` binding, since nothing else has a key to release. To run steps
+after the release, use `--on-exit`. A `wait_for_mode_exit` step after the mode
+command waits until the mode closes some other way.
+
+A key remapper such as kanata or keyd can turn a chord like `E+R` into one
+held key for this.
+
 ### Cycle through modes with one key
 
 Step through hints, recursive grid, grid, bisect and scroll with one key.

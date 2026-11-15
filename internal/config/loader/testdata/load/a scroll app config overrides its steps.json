@@ -7,6 +7,7 @@
     "+ .scroll.appConfigs[0].hotkeys.k[0] = \"__disabled__\"",
     "+ .scroll.appConfigs[0].ignoreClickableCheck = null",
     "+ .scroll.appConfigs[0].labelDirection = \"\"",
+    "+ .scroll.appConfigs[0].minHintDist = null",
     "+ .scroll.appConfigs[0].scrollStep = 25",
     "+ .scroll.appConfigs[0].scrollStepFull = 1000",
     "+ .scroll.appConfigs[0].scrollStepHalf = 200",

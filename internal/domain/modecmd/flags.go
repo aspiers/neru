@@ -33,6 +33,10 @@ const (
 	// FlagToggle exits to idle when the mode is already active.
 	FlagToggle Flag = "toggle"
 
+	// FlagHold keeps the mode open only while the hotkey that opened it is
+	// held.
+	FlagHold Flag = "hold"
+
 	// FlagSearch opens the search input as the mode activates.
 	FlagSearch Flag = "search"
 
@@ -94,7 +98,7 @@ const (
 	msgTextValue                = "--text requires a value (use comma-separated: --text=foo,bar)"
 	msgStrategyValue            = "--strategy requires axtree, vision, contour, or segment"
 	msgCaptureScopeValue        = "--capture-scope requires window or screen"
-	msgLabelDirectionValue      = "--label-direction requires normal or reverse"
+	msgLabelDirectionValue      = "--label-direction requires normal, reverse or spatial"
 	msgTargetsValue             = `--targets requires JSON listing at least one target with a width and height, as {"hints":[{"x":10,"y":20,"width":80,"height":24}]}`
 	msgZoomToDepthValue         = "--zoom-to-depth requires a non-negative integer"
 	msgCursorSelectionModeValue = "--cursor-selection-mode requires follow or hold"
@@ -120,6 +124,7 @@ const (
 const (
 	usageToggle              = "Open the mode, or leave it if it is already open"
 	usageRepeat              = "Reopen the mode after the action runs. Needs --action"
+	usageHold                = "In a [hotkeys] binding, keep the mode open only while the key is held. Releasing it runs the action on the selection, or cancels when nothing is selected yet"
 	usageModifier            = "Modifiers to hold during the action, comma-separated: cmd, super, meta, shift, alt, option, ctrl. Needs --action"
 	usageOnExit              = "Step to run after the action, written as in a hotkey binding. Repeat for more steps. Needs --action and refuses --repeat. Does not run if the mode is canceled. Exec steps see the selection as NERU_X, NERU_Y, NERU_MODE and NERU_ACTION"
 	usageCursorSelectionMode = "Whether the real cursor follows the selection (follow) or stays put (hold)"
@@ -131,7 +136,7 @@ const (
 	usageText                = "Only hint elements whose text contains one of these, comma-separated and case-insensitive. Repeat to add more"
 	usageStrategy            = "How hints find elements: axtree (accessibility tree), vision (OCR), contour (shape detection) or segment (controls and labels from pixels). " + usageCycle + ", as in --strategy=axtree,vision. " + usageCycleToggle
 	usageCaptureScope        = "Region to work in: window (the focused window) or screen (the whole screen). " + usageCycle + ", as in --capture-scope=window,screen. " + usageCycleToggle
-	usageLabelDirection      = "Label order: normal (shorter labels first) or reverse (spread across the alphabet)"
+	usageLabelDirection      = "Label order: normal (shorter labels first), reverse (spread across the alphabet) or spatial (one first key per screen region)"
 	usageSplitWord           = "Hint each word of detected text separately. Needs the vision strategy"
 	usageTargets             = "Label these targets instead of scanning, as JSON in the shape 'neru query hints --json' prints. Refuses the flags that decide what a scan collects, and --repeat"
 	usageNoSubgrid           = "Select a cell's center as soon as its label is typed, without opening the subgrid"
@@ -409,6 +414,10 @@ var (
 	// gridOnly is the one flag about the subgrid.
 	gridOnly = []domain.Mode{domain.ModeGrid}
 
+	// holdModes are the modes whose selection a release can finish: a cell
+	// picked in grid, or the region recursive grid has zoomed to.
+	holdModes = []domain.Mode{domain.ModeGrid, domain.ModeRecursiveGrid}
+
 	// recursiveGridOnly is the one flag about zooming.
 	recursiveGridOnly = []domain.Mode{domain.ModeRecursiveGrid}
 
@@ -487,6 +496,12 @@ var descriptors = []Descriptor{
 		func(activation *Activation) { activation.Repeat = enabled() },
 		func(activation Activation) []string {
 			return renderPresence(FlagRepeat, activation.Repeat)
+		},
+	),
+	presenceFlag(FlagHold, "", usageHold, holdModes,
+		func(activation *Activation) { activation.Hold = enabled() },
+		func(activation Activation) []string {
+			return renderPresence(FlagHold, activation.Hold)
 		},
 	),
 	presenceFlag(FlagToggle, "t", usageToggle, enterableModes,
@@ -723,11 +738,12 @@ func ParseCaptureScope(value string) (string, error) {
 // ParseLabelDirection reads a label direction, the value --label-direction
 // accepts. Exported for the hints probe, for the reason ParseStrategy is.
 func ParseLabelDirection(value string) (string, error) {
-	if value != domain.LabelDirectionNormal && value != domain.LabelDirectionReverse {
+	switch value {
+	case domain.LabelDirectionNormal, domain.LabelDirectionReverse, domain.LabelDirectionSpatial:
+		return value, nil
+	default:
 		return "", invalid(msgLabelDirectionValue)
 	}
-
-	return value, nil
 }
 
 // parseCycle reads a value that may be a cycle list. It returns the first

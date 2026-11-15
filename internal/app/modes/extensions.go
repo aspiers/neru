@@ -38,6 +38,7 @@ const (
 	extensionStrategyReport    extensionName = "strategy reporting"
 	extensionScopeReport       extensionName = "capture scope reporting"
 	extensionSelectionRegion   extensionName = "selection region reporting"
+	extensionHoldRelease       extensionName = "hold release"
 )
 
 // selectionTracker is an optional Mode extension: a mode that remembers where
@@ -267,6 +268,14 @@ type selectionRegionReporter interface {
 // with anything else compiles and then matches nothing. It reads the mode map
 // newModes builds, so a handler assembled without one reports every extension
 // absent.
+// holdReleaser is carried by the modes that accept --hold. ReleaseHold ends
+// the session when the hotkey holding it open comes up, finishing on the
+// selection made so far (hold.go). It is an effect, since an absent one is a
+// release that only leaves the mode.
+type holdReleaser interface {
+	ReleaseHold()
+}
+
 func activeModeExtension[T any](h *handlerState) (T, bool) {
 	var absent T
 

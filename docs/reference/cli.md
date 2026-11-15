@@ -407,6 +407,12 @@ Shorthand `-r`. Takes no value. Modes: `hints` · `grid` · `recursive_grid`.
 
 Reopen the mode after the action runs. Needs --action.
 
+#### `--hold`
+
+Takes no value. Modes: `grid` · `recursive_grid`.
+
+In a [hotkeys] binding, keep the mode open only while the key is held. Releasing it runs the action on the selection, or cancels when nothing is selected yet.
+
 #### `--toggle`
 
 Shorthand `-t`. Takes no value. Modes: `hints` · `grid` · `recursive_grid` · `bisect` · `scroll` · `monitor_select` · `mode` · `vim`.
@@ -465,7 +471,7 @@ Region to work in: window (the focused window) or screen (the whole screen). A c
 
 Takes a value. Modes: `hints`.
 
-Label order: normal (shorter labels first) or reverse (spread across the alphabet).
+Label order: normal (shorter labels first), reverse (spread across the alphabet) or spatial (one first key per screen region).
 
 #### `--targets`
 

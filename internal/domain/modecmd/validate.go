@@ -29,6 +29,7 @@ const (
 	msgNameRequired                    = "mode requires the name of a declared mode: mode <name>"
 	msgNameInvalid                     = "a mode name starts with a letter and continues with letters, digits, _ or -"
 	msgNameNotAccepted                 = " does not take a mode name; only mode <name> does"
+	msgHoldNeedsHotkey                 = "--hold works only in a [hotkeys] binding, since nothing else has a key to release, so here the mode opens as without it"
 )
 
 // Validate applies every rule that needs more than one flag to judge: which
@@ -307,6 +308,13 @@ func NotDeclared(name string) error {
 		name,
 		name,
 	)
+}
+
+// HoldNeedsHotkey is the warning for --hold written where no global hotkey
+// opens the mode. The grammar cannot tell where a binding sits, but it owns the
+// sentence.
+func HoldNeedsHotkey() error {
+	return invalid(msgHoldNeedsHotkey)
 }
 
 // isTrue reads a presence-only flag, where absent and false are the same answer.

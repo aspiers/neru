@@ -8,6 +8,7 @@
     "+ .hints.appConfigs[0].hotkeys.Shift+L[0] = \"__disabled__\"",
     "+ .hints.appConfigs[0].ignoreClickableCheck = null",
     "+ .hints.appConfigs[0].labelDirection = \"\"",
+    "+ .hints.appConfigs[0].minHintDist = null",
     "+ .hints.appConfigs[0].scrollStep = null",
     "+ .hints.appConfigs[0].scrollStepFull = null",
     "+ .hints.appConfigs[0].scrollStepHalf = null",

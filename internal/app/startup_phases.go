@@ -145,10 +145,10 @@ func initializeServicesAndAdapters(app *App) error {
 		return err
 	}
 
-	// Pre-build a generator for the opposite label direction so the
-	// per-activation `hints --label-direction <opposite>` path resolves to
-	// a real generator instead of silently falling back to the default.
-	registerOppositeLabelDirectionGenerator(app, hintService, cfg)
+	// Pre-build a generator for each other label direction so the
+	// per-activation `hints --label-direction <other>` path resolves to a
+	// real generator instead of silently falling back to the default.
+	registerOtherLabelDirectionGenerators(app, hintService, cfg)
 
 	app.hintService = hintService
 	app.gridService = gridService
@@ -160,11 +160,11 @@ func initializeServicesAndAdapters(app *App) error {
 	return nil
 }
 
-// registerOppositeLabelDirectionGenerator builds and registers a generator for
-// the label direction opposite to the configured one, so the per-activation
-// `hints --label-direction <opposite>` override resolves to a real generator
+// registerOtherLabelDirectionGenerators builds and registers a generator for
+// every label direction other than the configured one, so the per-activation
+// `hints --label-direction <other>` override resolves to a real generator
 // instead of silently falling back to the default.
-func registerOppositeLabelDirectionGenerator(
+func registerOtherLabelDirectionGenerators(
 	app *App,
 	hintService *services.HintService,
 	cfg *config.Config,
@@ -177,24 +177,24 @@ func registerOppositeLabelDirectionGenerator(
 		cfg.Hints.LabelDirectionForApp(""),
 	)
 
-	oppositeDirection := primaryDirection.Opposite()
+	for _, direction := range domainHint.LabelDirections() {
+		if direction == primaryDirection {
+			continue
+		}
 
-	if primaryDirection == oppositeDirection {
-		return
+		gen, genErr := newHintGenerator(cfg, direction)
+		if genErr != nil {
+			app.logger.Warn(
+				"Failed to build alternate-direction hint generator",
+				zap.String("direction", direction.String()),
+				zap.Error(genErr),
+			)
+
+			return
+		}
+
+		hintService.UpdateGenerator(app.ctx, gen)
 	}
-
-	oppositeGen, oppositeGenErr := newHintGenerator(cfg, oppositeDirection)
-	if oppositeGenErr != nil {
-		app.logger.Warn(
-			"Failed to build opposite-direction hint generator",
-			zap.String("direction", oppositeDirection.String()),
-			zap.Error(oppositeGenErr),
-		)
-
-		return
-	}
-
-	hintService.UpdateGenerator(app.ctx, oppositeGen)
 }
 
 // newHintGenerator builds the hint label generator for one label direction

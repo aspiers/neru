@@ -275,6 +275,12 @@ type handlerState struct {
 	// selectPublished is set when a select event is published, so
 	// trackSelection does not report the same step twice.
 	selectPublished bool
+
+	// armedHoldKey is the global hotkey whose binding is about to open a mode
+	// with --hold, and heldBy is the one holding the open session, empty when
+	// nothing holds it (hold.go).
+	armedHoldKey string
+	heldBy       string
 }
 
 // HandlerDeps collects everything NewHandler needs.
@@ -562,6 +568,7 @@ func (h *handlerState) activateMode(activation modecmd.Activation) {
 	h.advanceCycles(&activation, modeImpl)
 
 	modeImpl.Activate(activation)
+	h.claimHold(activation)
 }
 
 // advanceCycles picks which entry of a --strategy or --capture-scope cycle

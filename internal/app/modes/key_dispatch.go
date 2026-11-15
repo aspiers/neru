@@ -96,6 +96,10 @@ func (h *handlerState) handleKeyPress(key string) {
 		return
 	}
 
+	if h.isHoldRepeat(key) {
+		return
+	}
+
 	// Suppress macOS native key repeats when a custom held-key repeat is active.
 	// The custom goroutine handles repeat dispatch at heldRepeatInterval.
 	// heldRepeatingKey stores the sticky-stripped key, so we strip before comparing.

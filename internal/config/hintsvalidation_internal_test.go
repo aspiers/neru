@@ -198,6 +198,12 @@ func hintsCases() []hintsCase {
 			placement: HintPlacementBottom,
 		},
 		{
+			name:      "negative min hint dist",
+			breakIt:   func(c *Config) { c.Hints.MinHintDist = -1 },
+			message:   "[INVALID_CONFIG] hints.min_hint_dist must be at least 0",
+			placement: HintPlacementBottom,
+		},
+		{
 			name: "mc actions without detect",
 			breakIt: func(c *Config) {
 				c.Hints.DetectMissionControl = false
@@ -266,7 +272,7 @@ func hintsCases() []hintsCase {
 		{
 			name:      "bad label direction",
 			breakIt:   func(c *Config) { c.Hints.LabelDirection = placementSideways },
-			message:   "[INVALID_CONFIG] hints.label_direction must be \"reverse\" or \"normal\"",
+			message:   "[INVALID_CONFIG] hints.label_direction must be \"normal\", \"reverse\" or \"spatial\"",
 			placement: HintPlacementBottom,
 		},
 		{

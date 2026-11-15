@@ -65,6 +65,10 @@ func (c *HintsConfig) MergedForApp(bundleID string) HintsConfig {
 		merged.VisibleCheckEnabled = *appConfig.VisibleCheckEnabled
 	}
 
+	if appConfig.MinHintDist != nil {
+		merged.MinHintDist = *appConfig.MinHintDist
+	}
+
 	// Always rebuild ClickableRoles with filtering + deduplication so that
 	// empty and whitespace-only entries from the base config are removed,
 	// and additional roles from the app config are merged without duplicates.
@@ -189,6 +193,12 @@ func (c *HintsConfig) ResolvedClickableRoles() []string {
 // Delegates to MergedForApp to handle the root to app-config override chain.
 func (c *HintsConfig) StrategyForApp(bundleID string) string {
 	return c.MergedForApp(bundleID).Strategy
+}
+
+// MinHintDistForApp returns the hint spacing for the given bundle ID,
+// following the same root to app-config override chain.
+func (c *HintsConfig) MinHintDistForApp(bundleID string) int {
+	return c.MergedForApp(bundleID).MinHintDist
 }
 
 // CaptureScopeForApp returns the region the capture strategies scan for the

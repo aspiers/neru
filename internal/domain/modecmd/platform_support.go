@@ -24,6 +24,7 @@ func PlatformSupport() parity.Declaration {
 		FlagOnExit.String(),
 		FlagRepeat.String(),
 		FlagToggle.String(),
+		FlagHold.String(),
 		FlagSearch.String(),
 		FlagHideOnEmptySearch.String(),
 		FlagConfirmOnLabel.String(),
